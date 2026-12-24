@@ -21,14 +21,18 @@ def sqlite_uri(path):
 class Config:
     JWT_SECRET = os.environ.get("JWT_SECRET")
     JWT_ALGORITHM = "HS256"
-    TOKEN_TTL_MINUTES = 60
+    TOKEN_TTL_MINUTES = 720     # was 60, changed for testing
     DATABASE = project_path(os.environ.get("DATABASE_PATH", "instance/recipes.db"))
     SQLALCHEMY_DATABASE_URI = sqlite_uri(DATABASE)
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
+    CACHE_TYPE = "SimpleCache"
+    CACHE_DEFAULT_TIMEOUT = 60  # seconds; we can adjust later
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    # RATELIMIT_STORAGE_URI = "memory://"
+    # RATELIMIT_KEY_FUNC = "flask_limiter.util.get_remote_address"
 
 
 class TestingConfig(Config):

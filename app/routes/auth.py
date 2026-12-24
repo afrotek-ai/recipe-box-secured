@@ -1,7 +1,7 @@
 from flask import Blueprint, g, jsonify, request
-
 from ..middleware import admin_required, login_required
 from ..services import auth_service
+from app.extensions import limiter
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -18,12 +18,14 @@ def hello():
     )
 
 
+@limiter.limit("5 per minute")
 @auth_bp.post("/register")
 def register():
     user = auth_service.register(request.get_json(silent=True) or {})
     return jsonify(user), 201
 
 
+@limiter.limit("5 per minute")
 @auth_bp.post("/login")
 def login():
     return jsonify(auth_service.login(request.get_json(silent=True) or {}))

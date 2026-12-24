@@ -56,6 +56,10 @@ def _commit_or_conflict():
 def create_recipe(data, user):
     if not data or not data.get("title") or not data.get("ingredients"):
         raise ServiceError("title and ingredients are required", 400)
+
+    # temporary - for "FOREIGN KEY constraint failed"
+    print("DEBUG create_recipe: user from token:", user)    # user printed (does it have an id?)
+
     recipe = Recipe(
         title=data["title"],
         ingredients=data["ingredients"],
@@ -63,9 +67,22 @@ def create_recipe(data, user):
         is_public=1 if data.get("is_public", True) else 0,
         user_id=user["id"],
     )
+
+    # temporary - for "FOREIGN KEY constraint failed"
+    print("DEBUG create_recipe: recipe.user_id before commit:", recipe.user_id)   #  recipe.user_id printed (is it some nonsense like 9999?)
+
     db.session.add(recipe)
     _commit_or_conflict()
     return recipe.to_dict()
+
+def list_my_recipes(user):
+    # user is g.current_user from the route
+    user_id = user["id"]
+
+    # Option 1: filter directly by user_id
+    recipes = Recipe.query.filter_by(user_id=user_id).all()   #  = “all recipes whose user_id equals this user’s id”.
+
+    return [recipe.to_dict() for recipe in recipes]
 
 
 def update_recipe(recipe_id, data, user):

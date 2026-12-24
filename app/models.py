@@ -11,6 +11,9 @@ class User(db.Model):
     password_hash = db.Column(db.Text, nullable=False)
     role = db.Column(db.Text, nullable=False, default="user")
 
+     # relationship: one user -> many recipes
+    recipes = db.relationship("Recipe", back_populates="user")
+
     def to_dict(self):
         # Never include password_hash in a response.
         return {"id": self.id, "username": self.username, "role": self.role}
@@ -27,7 +30,11 @@ class Recipe(db.Model):
     ingredients = db.Column(db.Text, nullable=False)
     instructions = db.Column(db.Text, nullable=False, default="")
     is_public = db.Column(db.Integer, nullable=False, default=1)
-    user_id = db.Column(db.Integer, nullable=False)  # the owner; Lesson 4 adds the foreign key
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+
+    # relationship: many recipes -> one user
+    user = db.relationship("User", back_populates="recipes")
 
     def to_dict(self):
         return {
@@ -37,6 +44,7 @@ class Recipe(db.Model):
             "instructions": self.instructions,
             "is_public": bool(self.is_public),
             "user_id": self.user_id,
+            "description": self.description,
         }
 
     def __repr__(self):
