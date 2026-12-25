@@ -18,15 +18,17 @@ def hello():
     )
 
 
-@limiter.limit("5 per minute")
+
 @auth_bp.post("/register")
+@limiter.limit("5 per minute")
 def register():
     user = auth_service.register(request.get_json(silent=True) or {})
     return jsonify(user), 201
 
 
-@limiter.limit("5 per minute")
+
 @auth_bp.post("/login")
+@limiter.limit("5 per minute")
 def login():
     return jsonify(auth_service.login(request.get_json(silent=True) or {}))
 

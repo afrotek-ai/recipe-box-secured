@@ -14,6 +14,9 @@ class User(db.Model):
      # relationship: one user -> many recipes
     recipes = db.relationship("Recipe", back_populates="user")
 
+    # relationship: one user -> many favorites
+    favorites = db.relationship("Favorite", back_populates="user")
+
     def to_dict(self):
         # Never include password_hash in a response.
         return {"id": self.id, "username": self.username, "role": self.role}
@@ -36,6 +39,8 @@ class Recipe(db.Model):
     # relationship: many recipes -> one user
     user = db.relationship("User", back_populates="recipes")
 
+    favorites = db.relationship("Favorite", back_populates="recipe")
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -49,3 +54,26 @@ class Recipe(db.Model):
 
     def __repr__(self):
         return f"<Recipe {self.id} {self.title}>"
+
+class Favorite(db.Model):
+    __tablename__ = "favorites"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "recipe_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    recipe_id = db.Column(db.Integer, db.ForeignKey("recipes.id"), nullable=False)
+
+    user = db.relationship("User", back_populates="favorites")
+    recipe = db.relationship("Recipe", back_populates="favorites")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "recipe_id": self.recipe_id,
+        }
+
+
+

@@ -6,7 +6,7 @@ Every read and write goes through the ORM session.
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import Recipe
+from ..models import Recipe, Favorite
 from . import ServiceError
 
 
@@ -111,3 +111,78 @@ def delete_recipe(recipe_id, user):
         raise ServiceError("you can only delete your own recipes", 403)
     db.session.delete(recipe)
     db.session.commit()
+
+def favorite_recipe(recipe_id, user):
+    # 1. Find recipe (or 404)
+    recipe = _find(recipe_id)
+
+    # 2. Enforce visibility rules (same as get_recipe)
+    if not recipe.is_public:
+        if user is None:
+            raise ServiceError("authentication required", 401)
+        if not is_owner_or_admin(user, recipe):
+            raise ServiceError("this recipe is private", 403)
+
+    user_id = user["id"]
+
+    # 3. Look for existing Favorite row for this user/recipe
+    existing_favorite = Favorite.query.filter_by(
+        user_id=user_id,
+        recipe_id=recipe.id,
+    ).first()
+
+    # 4. If not found, create it, add to session, commit
+    if existing_favorite is None:
+        favorite = Favorite(user_id=user_id, recipe_id=recipe.id)
+        db.session.add(favorite)
+        db.session.commit()
+    else:
+        favorite = existing_favorite
+
+    # 5. Return a small summary dict
+    return {
+        "recipe_id": recipe.id,
+        "user_id": user_id,
+        "favorited": True,
+    }
+
+
+def list_favorite_recipes(user):
+    user_id = user["id"]
+
+    query = (
+        db.select(Recipe)
+        .join(Favorite, Favorite.recipe_id == Recipe.id)
+        .where(Favorite.user_id == user_id)
+        .order_by(Recipe.id)
+    )
+
+    return [recipe.to_dict() for recipe in db.session.scalars(query)]
+
+
+def unfavorite_recipe(recipe_id, user):
+    # 1. Find recipe (or 404)
+    recipe = _find(recipe_id)
+
+    # 2. Enforce visibility rules (same as get_recipe)
+    if not recipe.is_public:
+        if user is None:
+            raise ServiceError("authentication required", 401)
+        if not is_owner_or_admin(user, recipe):
+            raise ServiceError("this recipe is private", 403)
+
+    user_id = user["id"]
+
+    # 3. Look for existing Favorite row for this user/recipe
+    existing_favorite = Favorite.query.filter_by(
+        user_id=user_id,
+        recipe_id=recipe.id,
+    ).first()
+
+    # 4. If it exists, delete it and commit. If not, do nothing.
+    if existing_favorite is not None:
+        db.session.delete(existing_favorite)
+        db.session.commit()
+
+    # 5. No body needed; route will send back 204
+    return None

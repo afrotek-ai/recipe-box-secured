@@ -1,11 +1,9 @@
 from flask import Blueprint, g, jsonify, request
-
 from ..middleware import login_required
 from ..services import recipe_service
-from ..extensions import cache
+from ..extensions import cache, limiter
 
 recipes_bp = Blueprint("recipes", __name__)
-
 
 @recipes_bp.get("")
 @login_required
@@ -19,11 +17,29 @@ def list_recipes():
     return jsonify(recipes)
 
 
+@recipes_bp.post("/<int:recipe_id>/favorite")
+@limiter.limit("10 per minute")
+@login_required
+def favorite_recipe_route(recipe_id):
+    result = recipe_service.favorite_recipe(recipe_id, g.current_user)
+    return jsonify(result), 201
+
+@recipes_bp.get("/favorites")
+@login_required
+def list_favorite_recipes():
+    recipes = recipe_service.list_favorite_recipes(g.current_user)
+    return jsonify(recipes), 200
+
+@recipes_bp.delete("/<int:recipe_id>/favorite")
+@login_required
+def unfavorite_recipe_route(recipe_id):
+    recipe_service.unfavorite_recipe(recipe_id, g.current_user)
+    return "", 204
+
 @recipes_bp.get("/<int:recipe_id>")
 @login_required
 def get_recipe(recipe_id):
     return jsonify(recipe_service.get_recipe(recipe_id, g.current_user))
-
 
 @recipes_bp.post("")
 @login_required
@@ -48,7 +64,6 @@ def update_recipe(recipe_id):
     # clear the cached list, because it's now stale
     cache.delete("recipes:list")
     return jsonify(recipe_service.update_recipe(recipe_id, data, g.current_user))
-
 
 @recipes_bp.delete("/<int:recipe_id>")
 @login_required
