@@ -1,4 +1,4 @@
-# Execution Model Decision Rule (DRAFT)
+# Execution Model Decision Rule (updated 2026-12-27)
 
 ## Synchronous
 - Use plain synchronous code when the script is small or simple and waiting time is minimal.
@@ -23,3 +23,17 @@
 - Under CPython’s global interpreter lock (GIL), only one thread at a time can run Python bytecode, so CPU-bound threads mostly just take turns.
 - For serious CPU-bound parallelism, **processes** are usually the right direction, but implementing them is out of scope for this lesson.
 
+## async HTTP client with httpx.AsyncClient 
+If I have multiple independent HTTP calls to a slow service
+(e.g., three /nutrition/milk requests that each take about 1 second),
+I should consider using async with httpx.AsyncClient and asyncio.gather.
+
+Reason:
+Async lets me start all the HTTP calls at once and overlap the network waits.
+In my measurements:
+- 3 synchronous /milk calls took about 3.08 s
+- 3 async sequential /milk calls took about 3.89 s
+- 3 async concurrent /milk calls with gather took about 1.37 s
+
+Async did NOT make each call faster; it reduced the total client wait time
+by overlapping the waiting periods for independent requests.
