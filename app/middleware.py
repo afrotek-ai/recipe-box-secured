@@ -38,8 +38,10 @@ def login_required(view):
     def wrapper(*args, **kwargs):
         if g.current_user is None:
             return jsonify({"error": "authentication required"}), 401
-        return view(*args, **kwargs)
 
+        # this line is the key change:
+        return current_app.ensure_sync(view)(*args, **kwargs)
+    
     return wrapper
 
 

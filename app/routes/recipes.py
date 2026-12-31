@@ -2,6 +2,9 @@ from flask import Blueprint, g, jsonify, request
 from ..middleware import login_required
 from ..services import recipe_service
 from ..extensions import cache, limiter
+import asyncio
+import httpx
+import time
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -72,3 +75,31 @@ def delete_recipe(recipe_id):
     # clear the cached list, because it's now stale
     cache.delete("recipes:list")
     return "", 204
+
+@recipes_bp.get("/async-nutrition-demo")
+@login_required
+async def async_nutrition_demo():
+    start = asyncio.get_event_loop().time()
+    async with httpx.AsyncClient() as client:
+        c1 = client.get("http://localhost:5001/nutrition/milk")
+        c2 = client.get("http://localhost:5001/nutrition/milk")
+        c3 = client.get("http://localhost:5001/nutrition/milk")
+
+        r1, r2, r3 = await asyncio.gather(c1, c2, c3)
+
+        #recipes = recipe_service.list_recipes(g.current_user)
+        #time.sleep(2)   #blocking pause
+
+    end = asyncio.get_event_loop().time()
+    elapsed = end - start
+
+    return jsonify({
+        "elapsed_seconds": elapsed,
+        "nutrition": [
+            r1.json(),
+            r2.json(),
+            r3.json(),
+        ]
+    })
+
+
